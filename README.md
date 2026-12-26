@@ -1,21 +1,33 @@
-# ClinSi — versão local 1.2
+# ClinSi — Gestão de Biomedicina Estética
 
-## Publicação sem criar pastas no GitHub
+Versão local em arquivo único, com identidade visual atualizada pelo logotipo enviado.
 
-1. Crie um repositório novo chamado `ClinSi` (ou use o repositório atual).
-2. Envie os arquivos `index.html` e `README.md` diretamente para a raiz do repositório.
-3. Abra **Settings → Pages**.
-4. Em **Build and deployment**, selecione **Deploy from a branch**.
-5. Escolha a branch `main` e a pasta `/ (root)`. Salve.
-6. Aguarde a publicação. O endereço normalmente será `https://SEU-USUARIO.github.io/ClinSi/`.
+## Publicar no GitHub sem criar pastas
+
+1. Crie um repositório novo chamado `ClinSi` (ou atualize o repositório atual).
+2. Descompacte este ZIP.
+3. Envie `index.html` e `README.md` diretamente para a raiz do repositório.
+4. Abra **Settings → Pages**.
+5. Em **Build and deployment**, selecione **Deploy from a branch**.
+6. Escolha `main` e `/ (root)`, depois salve.
+7. Aguarde a publicação. O endereço será parecido com `https://SEU-USUARIO.github.io/ClinSi/`.
+
+Não precisa criar pastas, instalar Node.js/React ou configurar banco de dados.
 
 ## Alterações desta versão
 
-- CPF aceita apenas números e exige exatamente 11 dígitos para salvar o cadastro.
-- Fotos: removido o atributo que forçava a câmera. Em dispositivos compatíveis, o seletor do sistema oferece galeria/arquivos e câmera.
-- Nova aba **Medicações e materiais**, com categoria, nome, quantidade, unidade, data de utilização e observações/lote.
-- Mantido o armazenamento local no navegador (IndexedDB), além de exportar e importar backup.
+- Logotipo ClinSi atualizado.
+- Edição e exclusão de fotos, documentos, evoluções, medicações e materiais.
+- CPF aceita somente números e exige 11 dígitos para salvar o cadastro.
+- Ajuste de espaçamento entre campos de dados pessoais.
+- Botão **Meus documentos** na página inicial para guardar documentos próprios da clínica, com opção de abrir/baixar, renomear e excluir.
+- PDF de cliente: visualização dentro da aba Documentos; desenhe a assinatura no quadro e toque em **Assinar PDF e salvar**. A assinatura é incorporada na parte inferior da última página e o PDF assinado fica salvo no cadastro.
+- Backup agora inclui cadastros e documentos da clínica; a importação também aceita backups antigos que continham apenas clientes.
 
-## Atenção
+## Assinatura em PDF
 
-Os dados ficam no navegador e dispositivo usados; não há sincronização automática. Faça backups frequentes. Limpar os dados do navegador pode apagar os registros. Use dados fictícios durante os testes. Antes de inserir dados reais de clientes, é necessária avaliação de segurança, privacidade e conformidade com a LGPD.
+A assinatura em PDF utiliza a biblioteca PDF-Lib carregada de uma CDN, portanto o dispositivo precisa estar conectado à internet quando for assinar. O posicionamento automático é na parte inferior da última página. Confira o PDF resultante antes de utilizá-lo formalmente. A assinatura desenhada é uma assinatura eletrônica simples, não uma assinatura digital ICP-Brasil.
+
+## Armazenamento e privacidade
+
+Os dados ficam no IndexedDB do navegador/dispositivo utilizado. Não há sincronização automática entre iPhone, iPad ou computador. Faça backups regulares; limpar os dados do navegador pode apagar os registros. Esta versão é para testes com dados fictícios. Antes de inserir dados reais de clientes, faça avaliação de segurança, privacidade e conformidade com a LGPD.
