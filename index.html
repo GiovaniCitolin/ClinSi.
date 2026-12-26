@@ -39,7 +39,7 @@
  <div class="pdf-modal-card">
   <div class="pdf-modal-head"><strong id="pdfViewerTitle">Visualizar documento</strong><button type="button" class="btn secondary" id="closePdfViewer">Fechar ✕</button></div>
   <iframe id="pdfViewerFrame" class="pdf-modal-frame" title="Documento PDF"></iframe>
-  <div class="pdf-modal-foot"><a id="pdfViewerDownload" class="btn" download="documento.pdf">Baixar PDF</a><span class="hint">Se a prévia não aparecer no iPhone, use Baixar PDF para abrir no visualizador do iOS.</span></div>
+  <div class="pdf-modal-foot"><button type="button" id="pdfViewerDownload" class="btn">Baixar / salvar PDF</button><button type="button" id="pdfViewerShare" class="btn secondary">Compartilhar</button><button type="button" id="pdfViewerPrint" class="btn secondary">Imprimir</button><span class="hint">No iPhone, “Baixar / salvar” abre as opções de compartilhamento. Escolha “Salvar em Arquivos” ou “Imprimir”.</span></div>
  </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
@@ -63,34 +63,78 @@ function openClient(id){current=structuredClone(clients.find(c=>c.id===id));edit
 function newClient(){current=blank();editing=true;showProfile();switchTab('dados')}
 function renderPersonal(){let fields=[['nome','Nome completo','text'],['endereco','Endereço','text'],['cpf','CPF (11 números)','text'],['profissao','Profissão','text'],['nascimento','Data de nascimento','date'],['telefone','Telefone','tel'],['email','E-mail','email']];$('personal').innerHTML=fields.map(([k,l,t])=>`<div class="field ${k==='endereco'?'wide':''}"><label>${l}</label><input data-field="${k}" type="${t}" value="${esc(current[k]||'')}" ${k==='cpf'?'inputmode="numeric" maxlength="11" pattern="[0-9]{11}" placeholder="Somente 11 números"':''} ${editing?'':'disabled'}></div>`).join('');document.querySelectorAll('[data-field]').forEach(el=>{el.oninput=()=>{if(el.dataset.field==='cpf')el.value=el.value.replace(/\D/g,'').slice(0,11);current[el.dataset.field]=el.value;$('profileName').textContent=current.nome||'Novo cliente'}})}
 
-let activePdfObjectUrl=null;
+let activePdfObjectUrl=null,activePdfBlob=null,activePdfFilename='documento.pdf';
 function openStoredPdf(dataUrl,fileName='documento.pdf',label='Visualizar documento'){
  if(!dataUrl){alert('Arquivo PDF não encontrado.');return}
  try{
   const parts=String(dataUrl).split(',');
   if(parts.length<2)throw new Error('O arquivo salvo está em formato inválido.');
-  const mime=(parts[0].match(/data:([^;]+)/)||[])[1]||'application/pdf';
   const raw=atob(parts.slice(1).join(','));
   const bytes=new Uint8Array(raw.length);
   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
   if(bytes.length<5||String.fromCharCode(...bytes.slice(0,5))!=='%PDF-')throw new Error('O arquivo salvo não parece ser um PDF válido.');
-  const blob=new Blob([bytes],{type:'application/pdf'});
+  activePdfBlob=new Blob([bytes],{type:'application/pdf'});
+  activePdfFilename=(fileName||'documento.pdf').replace(/[\\/:*?"<>|]+/g,'_');
   if(activePdfObjectUrl)URL.revokeObjectURL(activePdfObjectUrl);
-  activePdfObjectUrl=URL.createObjectURL(blob);
+  activePdfObjectUrl=URL.createObjectURL(activePdfBlob);
   $('pdfViewerTitle').textContent=label;
   $('pdfViewerFrame').src=activePdfObjectUrl+'#toolbar=1&view=FitH';
-  $('pdfViewerDownload').href=activePdfObjectUrl;
-  $('pdfViewerDownload').download=fileName||'documento.pdf';
   $('pdfViewerModal').classList.add('open');
   document.body.style.overflow='hidden';
  }catch(err){console.error('PDF viewer:',err);alert(err?.message||'Não foi possível abrir o PDF.')}
+}
+function fallbackDownloadPdf(){
+ if(!activePdfBlob)return;
+ const url=URL.createObjectURL(activePdfBlob),a=document.createElement('a');
+ a.href=url;a.download=activePdfFilename;a.rel='noopener';
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+async function shareOrSavePdf(){
+ if(!activePdfBlob){alert('Nenhum PDF está aberto.');return}
+ const file=new File([activePdfBlob],activePdfFilename,{type:'application/pdf'});
+ try{
+  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+   await navigator.share({files:[file],title:activePdfFilename});
+  }else{
+   fallbackDownloadPdf();
+   alert('O download foi solicitado. Se o iPhone abrir o PDF em outra tela, toque em Compartilhar e escolha “Salvar em Arquivos”.');
+  }
+ }catch(err){
+  if(err?.name==='AbortError')return;
+  console.error('Compartilhamento do PDF:',err);
+  fallbackDownloadPdf();
+  alert('Não foi possível abrir o compartilhamento. O download foi solicitado; se necessário, use Compartilhar no visualizador do iPhone e escolha “Salvar em Arquivos”.');
+ }
+}
+async function printOpenPdf(){
+ if(!activePdfBlob)return;
+ // iOS exposes printing of PDFs reliably through its native share sheet.
+ const file=new File([activePdfBlob],activePdfFilename,{type:'application/pdf'});
+ try{
+  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+   await navigator.share({files:[file],title:activePdfFilename});
+   return;
+  }
+  const frame=$('pdfViewerFrame');
+  frame.contentWindow.focus();frame.contentWindow.print();
+ }catch(err){
+  if(err?.name==='AbortError')return;
+  console.warn('Impressão direta indisponível:',err);
+  const win=window.open(activePdfObjectUrl,'_blank');
+  if(!win)alert('Use Compartilhar no visualizador do PDF e selecione Imprimir.');
+ }
 }
 function closePdfViewer(){
  $('pdfViewerModal').classList.remove('open');
  $('pdfViewerFrame').src='about:blank';
  document.body.style.overflow='';
  if(activePdfObjectUrl){URL.revokeObjectURL(activePdfObjectUrl);activePdfObjectUrl=null}
+ activePdfBlob=null;activePdfFilename='documento.pdf';
 }
+$('pdfViewerDownload').onclick=shareOrSavePdf;
+$('pdfViewerShare').onclick=shareOrSavePdf;
+$('pdfViewerPrint').onclick=printOpenPdf;
 $('closePdfViewer').onclick=closePdfViewer;
 $('pdfViewerModal').addEventListener('click',e=>{if(e.target===$('pdfViewerModal'))closePdfViewer()});
 

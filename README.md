@@ -1,12 +1,14 @@
-# ClinSi — versão 1.9
+# ClinSi — versão 1.10
 
-## Correções
-- Visualização de PDFs agora abre dentro do próprio ClinSi em uma janela de visualização, sem depender de popup do Safari.
-- O botão de visualizar abre o PDF assinado ou o original preservado.
-- A janela tem botão Fechar e opção Baixar PDF para abrir no visualizador nativo do iPhone/iPad.
-- Novo logo ClinSi com fundo preto removido, transparência e tamanho ajustado para o cabeçalho; mantém a paleta bege e dourada da interface.
+## Download e impressão de PDF
+
+- Botão **Baixar / salvar PDF** usa o compartilhamento nativo do iOS quando disponível, permitindo escolher **Salvar em Arquivos** ou **Imprimir**.
+- Botão **Compartilhar** abre as opções nativas de compartilhamento.
+- Botão **Imprimir** abre o compartilhamento nativo do iPhone/iPad, onde se escolhe **Imprimir**; em navegadores compatíveis, tenta impressão direta.
+- Em navegadores sem compartilhamento de arquivos, usa o download tradicional.
+- O nome original do PDF é mantido (com sufixo -assinado quando definido pelo app).
 
 ## Publicação
-Substitua `index.html` na raiz do repositório GitHub e faça commit. Não é necessário criar pastas. Mantenha GitHub Pages em `main` e `/ (root)`.
+Substitua o `index.html` na raiz do repositório GitHub e faça commit. Não crie pastas. Preserve os dados do Safari e faça backup antes de atualizar.
 
-Os dados continuam no armazenamento local do navegador. Faça backup regular. Teste primeiro com documentos fictícios; a assinatura visual não equivale a certificado ICP-Brasil.
+A sintaxe JavaScript foi verificada. O comportamento de download/compartilhamento/impressão depende dos recursos do navegador e deve ser testado no iPhone. No iOS, o fluxo de salvar usa a folha de compartilhamento; selecione **Salvar em Arquivos** para gravar no dispositivo, ou **Imprimir** para AirPrint.
