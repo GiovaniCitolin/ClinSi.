@@ -1,12 +1,12 @@
-# ClinSi — versão 1.8
+# ClinSi — versão 1.9
 
-## Alterações
-- Novo logotipo ClinSi — Estética Avançada, incorporado ao arquivo HTML.
-- Adicionado o botão **Visualizar PDF assinado**, que abre o PDF salvo no visualizador nativo do navegador.
-- Mantida a opção **Baixar PDF assinado**.
-- Para documentos que possuem original preservado, adicionados os botões para visualizar e baixar o PDF original.
+## Correções
+- Visualização de PDFs agora abre dentro do próprio ClinSi em uma janela de visualização, sem depender de popup do Safari.
+- O botão de visualizar abre o PDF assinado ou o original preservado.
+- A janela tem botão Fechar e opção Baixar PDF para abrir no visualizador nativo do iPhone/iPad.
+- Novo logo ClinSi com fundo preto removido, transparência e tamanho ajustado para o cabeçalho; mantém a paleta bege e dourada da interface.
 
 ## Publicação
-Substitua o `index.html` na raiz do repositório GitHub e faça o commit. Não crie pastas. Mantenha a publicação GitHub Pages configurada para `main` e `/ (root)`.
+Substitua `index.html` na raiz do repositório GitHub e faça commit. Não é necessário criar pastas. Mantenha GitHub Pages em `main` e `/ (root)`.
 
-Os dados continuam no armazenamento local do navegador. Faça backups regulares. A assinatura visual não equivale a certificado digital ICP-Brasil.
+Os dados continuam no armazenamento local do navegador. Faça backup regular. Teste primeiro com documentos fictícios; a assinatura visual não equivale a certificado ICP-Brasil.
