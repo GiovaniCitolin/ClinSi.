@@ -1,24 +1,21 @@
-# ClinSi — versão local 1.4
+# ClinSi — versão local 1.5
 
-## Publicar no GitHub sem criar pastas
+## Publicar sem criar pastas no GitHub
+1. Descompacte o ZIP.
+2. Envie `index.html` e `README.md` diretamente para a raiz do repositório.
+3. Em **Settings → Pages**, selecione **Deploy from a branch**, branch `main`, pasta `/ (root)`.
+4. Salve e aguarde o GitHub Pages publicar.
 
-1. Descompacte este ZIP.
-2. Envie `index.html` e `README.md` diretamente para a raiz do repositório GitHub.
-3. Abra **Settings → Pages**.
-4. Em **Build and deployment**, escolha **Deploy from a branch**.
-5. Selecione `main` e `/ (root)` e salve.
-6. Aguarde a publicação do GitHub Pages.
+## Assinatura diretamente no PDF
+- Ao selecionar um PDF, o ClinSi mostra a página dentro do aplicativo.
+- O cliente desenha a assinatura com o dedo diretamente no ponto desejado da página; não precisa assinar em um quadro separado.
+- É possível escolher a página antes de assinar.
+- O botão de limpar remove a assinatura desenhada sobre a página.
+- O ClinSi salva o PDF assinado e mantém o arquivo original separadamente.
+- A edição usa PDF-Lib; PDFs com estruturas incompatíveis podem usar a conversão visual de compatibilidade (quando suportada). Nessa conversão, o texto pode deixar de ser selecionável e elementos interativos podem não ser preservados.
 
-## Melhorias no PDF
+## Correção
+- Corrigido erro JavaScript de variável `titulo` não definida ao salvar documento.
 
-- Tenta primeiro processar o PDF mantendo o conteúdo original.
-- Se a biblioteca de edição não conseguir ler a estrutura do arquivo, usa PDF.js para renderizar as páginas e recriar um PDF visualmente equivalente antes de inserir a assinatura.
-- Permite selecionar a página e a posição da assinatura (superior, central ou inferior; esquerda, centro ou direita).
-- Guarda o PDF original e disponibiliza seu download separadamente do PDF assinado.
-- Mostra mensagens de erro mais específicas.
-
-**Atenção sobre a alternativa de compatibilidade:** quando for necessário recriar o PDF a partir das páginas renderizadas, o PDF assinado passa a ser uma versão visual (rasterizada). O texto pode deixar de ser selecionável/pesquisável e formulários/camadas podem não ser preservados. O PDF original continua guardado separadamente. PDFs com senha ainda precisam ser abertos/desprotegidos de forma autorizada antes da assinatura.
-
-## Armazenamento local e privacidade
-
-Os dados são guardados no IndexedDB do navegador/dispositivo. Não há sincronização automática. Faça backups frequentes na página inicial. Limpar dados do site pode apagar cadastros e anexos. Use dados fictícios durante testes; antes de usar dados reais, faça avaliação de segurança, privacidade e conformidade com a LGPD.
+## Dados locais
+Cadastros e arquivos ficam no IndexedDB do navegador/dispositivo. Não sincronizam automaticamente. Faça backup frequente. Não limpe os dados do Safari. Use dados fictícios durante testes; antes de guardar dados reais de clientes, avalie segurança, privacidade e LGPD.
