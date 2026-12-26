@@ -1,21 +1,24 @@
-# ClinSi — versão local 1.5
+# ClinSi — versão local 1.6
 
 ## Publicar sem criar pastas no GitHub
-1. Descompacte o ZIP.
+
+1. Descompacte este ZIP.
 2. Envie `index.html` e `README.md` diretamente para a raiz do repositório.
 3. Em **Settings → Pages**, selecione **Deploy from a branch**, branch `main`, pasta `/ (root)`.
 4. Salve e aguarde o GitHub Pages publicar.
 
-## Assinatura diretamente no PDF
-- Ao selecionar um PDF, o ClinSi mostra a página dentro do aplicativo.
-- O cliente desenha a assinatura com o dedo diretamente no ponto desejado da página; não precisa assinar em um quadro separado.
-- É possível escolher a página antes de assinar.
-- O botão de limpar remove a assinatura desenhada sobre a página.
-- O ClinSi salva o PDF assinado e mantém o arquivo original separadamente.
-- A edição usa PDF-Lib; PDFs com estruturas incompatíveis podem usar a conversão visual de compatibilidade (quando suportada). Nessa conversão, o texto pode deixar de ser selecionável e elementos interativos podem não ser preservados.
+## Correções desta versão
 
-## Correção
-- Corrigido erro JavaScript de variável `titulo` não definida ao salvar documento.
+- Corrigido o erro `Can't find variable: titulo` ao salvar documento.
+- O PDF é exibido na própria tela e a assinatura é desenhada diretamente sobre a página com o dedo ou mouse.
+- Permite selecionar a página do PDF; ao mudar de página, desenhe novamente a assinatura.
+- A assinatura é incorporada na posição exata desenhada no documento.
+- A biblioteca de PDF agora testa a gravação durante a leitura; se houver incompatibilidade, tenta uma rota de compatibilidade por renderização.
+- Mantém uma cópia original separada do PDF assinado.
+- Atualizado o cabeçalho com o logotipo horizontal ClinSi — Estética Avançada, em tamanho adequado para celular e tablet.
 
-## Dados locais
-Cadastros e arquivos ficam no IndexedDB do navegador/dispositivo. Não sincronizam automaticamente. Faça backup frequente. Não limpe os dados do Safari. Use dados fictícios durante testes; antes de guardar dados reais de clientes, avalie segurança, privacidade e LGPD.
+## Observações
+
+O recurso de PDF utiliza bibliotecas carregadas por CDN, portanto precisa de conexão com a internet ao abrir/assinar PDFs. O método alternativo de compatibilidade pode rasterizar páginas: nesses casos, o PDF assinado pode perder texto selecionável, formulários e camadas. O PDF original permanece disponível separadamente.
+
+A assinatura inserida é uma representação visual de assinatura eletrônica, não uma assinatura digital certificada ICP-Brasil. Os dados do ClinSi continuam armazenados localmente no navegador; faça backups regulares e teste com dados fictícios antes de usar informações reais de clientes.
