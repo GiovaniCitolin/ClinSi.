@@ -16,3 +16,6 @@ A sintaxe JavaScript foi verificada. A validação final deve ser feita no iPad 
 
 
 Versão 1.14 — ícone da tela inicial: adicionados apple-touch-icon, ícones PWA 192/512 e manifest.webmanifest usando a logomarca ClinSi enviada. Para o ícone aparecer no iPad, publique os arquivos mantendo a pasta icons ao lado de index.html e remova/readicione o atalho à Tela de Início se o ícone antigo estiver em cache.
+
+
+Versao 1.15: nomes novos dos arquivos de icone e do manifesto para evitar cache antigo do Safari/iOS. Substitua index.html, manifest-v115.webmanifest e a pasta icons no GitHub.
