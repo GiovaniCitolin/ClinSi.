@@ -171,7 +171,7 @@ $('addDoc').onclick=async()=>{
    fileData=await dataUrlFromBlob(blob);originalFileData=await dataUrlFromBlob(f);
    signedPdf=true;
   }else if(f){fileData=await dataUrlFromBlob(f)}
-  current.documentos.push({id:crypto.randomUUID(),titulo:title,conteudo,date:today(),assinatura:signedPdf?null:signature,fileName:signedPdf?f.name.replace(/\.pdf$/i,'-assinado.pdf'):(f?.name||''),fileData,originalFileData,originalFileName:signedPdf?f.name:'',signedPdf,wasRasterized});
+  current.documentos.push({id:crypto.randomUUID(),titulo:title,conteudo:content,date:today(),assinatura:signedPdf?null:signature,fileName:signedPdf?f.name.replace(/\.pdf$/i,'-assinado.pdf'):(f?.name||''),fileData,originalFileData,originalFileName:signedPdf?f.name:'',signedPdf,wasRasterized});
   renderDetails();$('docContent').value='';$('docFile').value='';$('addDoc').textContent='Salvar documento';$('pdfPreviewWrap').classList.add('hidden');$('signature').classList.remove('hidden');pdfPageInfo=null;ctx.clearRect(0,0,900,300);clearCanvas($('pdfSignatureOverlay'));signatureDirty=false;
   if(!editing)await persist();
   alert(signedPdf?(wasRasterized?'PDF assinado e salvo. Atenção: para compatibilidade, o conteúdo visual foi convertido em imagem; o original está preservado separadamente.':'PDF assinado e salvo. O PDF original também foi preservado separadamente.'):'Documento salvo no cadastro do cliente.');

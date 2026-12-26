@@ -1,24 +1,18 @@
-# ClinSi — versão local 1.6
+# ClinSi — versão 1.7
 
-## Publicar sem criar pastas no GitHub
+## Correção de salvamento do PDF assinado
 
-1. Descompacte este ZIP.
-2. Envie `index.html` e `README.md` diretamente para a raiz do repositório.
-3. Em **Settings → Pages**, selecione **Deploy from a branch**, branch `main`, pasta `/ (root)`.
-4. Salve e aguarde o GitHub Pages publicar.
+Corrigidos os nomes de duas propriedades no objeto de documento:
+- `titulo` recebe o valor digitado em `title`.
+- `conteudo` recebe o valor digitado em `content`.
 
-## Correções desta versão
+O erro `Can't find variable: conteudo` impedia concluir o salvamento depois de desenhar a assinatura. A assinatura direta no PDF foi mantida.
 
-- Corrigido o erro `Can't find variable: titulo` ao salvar documento.
-- O PDF é exibido na própria tela e a assinatura é desenhada diretamente sobre a página com o dedo ou mouse.
-- Permite selecionar a página do PDF; ao mudar de página, desenhe novamente a assinatura.
-- A assinatura é incorporada na posição exata desenhada no documento.
-- A biblioteca de PDF agora testa a gravação durante a leitura; se houver incompatibilidade, tenta uma rota de compatibilidade por renderização.
-- Mantém uma cópia original separada do PDF assinado.
-- Atualizado o cabeçalho com o logotipo horizontal ClinSi — Estética Avançada, em tamanho adequado para celular e tablet.
+## Publicação no GitHub Pages
 
-## Observações
+1. Descompacte o ZIP.
+2. Envie `index.html` e `README.md` para a raiz do repositório.
+3. Em Settings → Pages, selecione Deploy from a branch, branch `main`, pasta `/ (root)`.
+4. Faça commit e aguarde a publicação.
 
-O recurso de PDF utiliza bibliotecas carregadas por CDN, portanto precisa de conexão com a internet ao abrir/assinar PDFs. O método alternativo de compatibilidade pode rasterizar páginas: nesses casos, o PDF assinado pode perder texto selecionável, formulários e camadas. O PDF original permanece disponível separadamente.
-
-A assinatura inserida é uma representação visual de assinatura eletrônica, não uma assinatura digital certificada ICP-Brasil. Os dados do ClinSi continuam armazenados localmente no navegador; faça backups regulares e teste com dados fictícios antes de usar informações reais de clientes.
+Não apague os dados do Safari. O armazenamento é local ao navegador. Teste primeiro com documentos fictícios e faça backup frequente.
