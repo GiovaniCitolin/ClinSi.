@@ -92,7 +92,7 @@ function fallbackDownloadPdf(){
 }
 async function shareOrSavePdf(){
  if(!activePdfBlob){alert('Nenhum PDF está aberto.');return}
- const file=new File([activePdfBlob],activePdfFilename,{type:'application/pdf'});
+ const file=new File([activePdfBlob],activePdfFilename,{type:activePdfBlob.type||'application/octet-stream'});
  try{
   if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
    await navigator.share({files:[file],title:activePdfFilename});
@@ -110,7 +110,7 @@ async function shareOrSavePdf(){
 async function printOpenPdf(){
  if(!activePdfBlob)return;
  // iOS exposes printing of PDFs reliably through its native share sheet.
- const file=new File([activePdfBlob],activePdfFilename,{type:'application/pdf'});
+ const file=new File([activePdfBlob],activePdfFilename,{type:activePdfBlob.type||'application/octet-stream'});
  try{
   if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
    await navigator.share({files:[file],title:activePdfFilename});
@@ -164,7 +164,28 @@ function switchTab(tab){document.querySelectorAll('.tab').forEach(b=>b.classList
 $('new').onclick=newClient;$('search').oninput=renderHome;
 $('myDocsBtn').onclick=()=>{$('clinicDocsModal').classList.remove('hidden');loadMyDocs()};
 $('closeMyDocs').onclick=()=>{$('clinicDocsModal').classList.add('hidden')};
-function renderMyDocs(){$('myDocsList').innerHTML=clinicDocs.length?clinicDocs.map((d,i)=>`<article class="item"><h4>${esc(d.title)}</h4><small>${fmt(d.date)}</small><div class="toolbar"><a class="btn secondary" download="${esc(d.fileName)}" href="${d.data}">Abrir / baixar</a><button class="btn secondary" data-myedit="${i}">Renomear</button><button class="btn danger" data-mydel="${i}">Excluir</button></div></article>`).join(''):'<div class="empty">Nenhum documento da clínica cadastrado.</div>';document.querySelectorAll('[data-myedit]').forEach(b=>b.onclick=async()=>{let d=clinicDocs[+b.dataset.myedit],v=prompt('Nome do documento:',d.title);if(v===null)return;d.title=v;await new Promise(res=>{let t=db.transaction('mydocs','readwrite');t.objectStore('mydocs').put(d);t.oncomplete=res});loadMyDocs()});document.querySelectorAll('[data-mydel]').forEach(b=>b.onclick=async()=>{if(!confirm('Excluir este documento da clínica?'))return;let d=clinicDocs[+b.dataset.mydel];await new Promise(res=>{let t=db.transaction('mydocs','readwrite');t.objectStore('mydocs').delete(d.id);t.oncomplete=res});loadMyDocs()})}
+function openMyStoredDoc(doc){
+ if(!doc?.data){alert('Arquivo não encontrado.');return}
+ const mime=(String(doc.data).match(/^data:([^;,]+)/)||[])[1]||'application/octet-stream';
+ if(mime==='application/pdf'){openStoredPdf(doc.data,doc.fileName||'documento.pdf',doc.title||'Documento da clínica');return}
+ try{
+  const parts=String(doc.data).split(','),raw=atob(parts.slice(1).join(',')),bytes=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+  activePdfBlob=new Blob([bytes],{type:mime});
+  activePdfFilename=(doc.fileName||'documento').replace(/[\\/:*?"<>|]+/g,'_');
+  if(activePdfObjectUrl)URL.revokeObjectURL(activePdfObjectUrl);
+  activePdfObjectUrl=URL.createObjectURL(activePdfBlob);
+  $('pdfViewerTitle').textContent=doc.title||'Documento da clínica';
+  $('pdfViewerFrame').src=activePdfObjectUrl;
+  $('pdfViewerModal').classList.add('open');document.body.style.overflow='hidden';
+ }catch(err){console.error(err);alert('Não foi possível abrir este arquivo.')}
+}
+function renderMyDocs(){
+ $('myDocsList').innerHTML=clinicDocs.length?clinicDocs.map((d,i)=>`<article class="item"><h4>${esc(d.title)}</h4><small>${fmt(d.date)}</small><div class="toolbar"><button type="button" class="btn secondary" data-myview="${i}">Abrir / visualizar</button><button class="btn secondary" data-myedit="${i}">Renomear</button><button class="btn danger" data-mydel="${i}">Excluir</button></div></article>`).join(''):'<div class="empty">Nenhum documento da clínica cadastrado.</div>';
+ document.querySelectorAll('[data-myview]').forEach(b=>b.onclick=()=>openMyStoredDoc(clinicDocs[Number(b.dataset.myview)]));
+ document.querySelectorAll('[data-myedit]').forEach(b=>b.onclick=async()=>{let d=clinicDocs[+b.dataset.myedit],v=prompt('Nome do documento:',d.title);if(v===null)return;d.title=v;await new Promise(res=>{let t=db.transaction('mydocs','readwrite');t.objectStore('mydocs').put(d);t.oncomplete=res});loadMyDocs()});
+ document.querySelectorAll('[data-mydel]').forEach(b=>b.onclick=async()=>{if(!confirm('Excluir este documento da clínica?'))return;let d=clinicDocs[+b.dataset.mydel];await new Promise(res=>{let t=db.transaction('mydocs','readwrite');t.objectStore('mydocs').delete(d.id);t.oncomplete=res});loadMyDocs()})
+}
 $('saveMyDoc').onclick=()=>{let title=$('myDocTitle').value.trim(),f=$('myDocFile').files[0];if(!title||!f){alert('Informe o nome e selecione um arquivo.');return}let r=new FileReader();r.onload=()=>{let d={id:crypto.randomUUID(),title,fileName:f.name,data:r.result,date:today()};let t=db.transaction('mydocs','readwrite');t.objectStore('mydocs').put(d);t.oncomplete=()=>{$('myDocTitle').value='';$('myDocFile').value='';loadMyDocs();alert('Documento salvo neste dispositivo.')}};r.readAsDataURL(f)};$('back').onclick=()=>{$('profile').classList.add('hidden');$('home').classList.remove('hidden');renderHome()};$('edit').onclick=()=>{editing=true;showProfile()};$('save').onclick=async()=>{if(!current.nome.trim()){alert('Informe o nome do cliente.');return}current.cpf=String(current.cpf||'').replace(/\D/g,'');if(current.cpf.length!==11){alert('O CPF deve conter exatamente 11 números, sem pontos ou traços.');switchTab('dados');$('personal').querySelector('[data-field="cpf"]').focus();return}await persist();editing=false;showProfile();alert('Cadastro salvo neste dispositivo.')};$('remove').onclick=async()=>{if(confirm('Excluir o cadastro de '+current.nome+'?')){store().delete(current.id);$('back').click();load()}};
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
 $('photoDate').value=today();$('medDate').value=today();$('addMed').onclick=async()=>{let nome=$('medName').value.trim(),quantidade=$('medQuantity').value.trim();if(!nome||!quantidade){alert('Informe o nome e a quantidade utilizada.');return}current.medicacoes=current.medicacoes||[];current.medicacoes.push({id:crypto.randomUUID(),categoria:$('medCategory').value,nome,quantidade,unidade:$('medUnit').value,data:$('medDate').value||today(),observacoes:$('medNotes').value.trim()});renderDetails();['medName','medQuantity','medNotes'].forEach(id=>$(id).value='');if(!editing){await persist();alert('Utilização registrada neste dispositivo.')}else{alert('Registro adicionado. Toque em “Salvar cadastro” para gravar as alterações.')}};$('photoFile').onchange=e=>{let f=e.target.files[0];if(!f)return;let rd=new FileReader();rd.onload=()=>{current.fotos.push({id:crypto.randomUUID(),tipo:$('photoKind').value,dataRegistro:$('photoDate').value,data:rd.result});renderDetails();if(!editing)persist()};rd.readAsDataURL(f);e.target.value=''};
