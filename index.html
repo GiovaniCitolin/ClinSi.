@@ -12,7 +12,7 @@
 .pdf-modal-card{width:min(100%,980px);height:min(94dvh,900px);background:#f7f1e9;border:1px solid #d9c5aa;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 60px #0005}
 .pdf-modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:#efe2d3;color:#604b3d;border-bottom:1px solid #dfcdb9}
 .pdf-modal-head strong{font-family:Georgia,serif;font-size:17px}
-.pdf-modal-frame{width:100%;flex:1;border:0;background:#fff;min-height:0}
+.pdf-modal-frame{width:100%;flex:1;border:0;background:#e8e1d8;min-height:0;min-width:0}
 .pdf-modal-foot{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px;background:#f7f1e9;border-top:1px solid #e8ded2}
 .pdf-modal-foot a{display:inline-block;text-decoration:none}
 @media(max-width:650px){.pdf-modal{padding:0}.pdf-modal-card{width:100%;height:100dvh;max-height:100dvh;border-radius:0}.pdf-modal-head{padding:12px}.pdf-modal-foot{padding:10px}}
@@ -38,8 +38,11 @@
 <div id="pdfViewerModal" class="pdf-modal" role="dialog" aria-modal="true" aria-label="Visualização de PDF">
  <div class="pdf-modal-card">
   <div class="pdf-modal-head"><strong id="pdfViewerTitle">Visualizar documento</strong><button type="button" class="btn secondary" id="closePdfViewer">Fechar ✕</button></div>
-  <iframe id="pdfViewerFrame" class="pdf-modal-frame" title="Documento PDF"></iframe>
-  <div class="pdf-modal-foot"><button type="button" id="pdfViewerDownload" class="btn">Baixar / salvar PDF</button><button type="button" id="pdfViewerShare" class="btn secondary">Compartilhar</button><button type="button" id="pdfViewerPrint" class="btn secondary">Imprimir</button><span class="hint">No iPhone, “Baixar / salvar” abre as opções de compartilhamento. Escolha “Salvar em Arquivos” ou “Imprimir”.</span></div>
+  <div id="pdfViewerContent" class="pdf-modal-frame" style="overflow:auto;position:relative;display:flex;justify-content:center;align-items:flex-start;padding:10px;background:#e8e1d8">
+   <canvas id="pdfViewerCanvas" style="display:none;max-width:100%;height:auto;background:#fff;box-shadow:0 2px 12px #0002"></canvas>
+   <img id="pdfViewerImage" alt="Documento" style="display:none;max-width:100%;height:auto;object-fit:contain;background:#fff">
+  </div>
+  <div id="pdfViewerPages" class="pdf-modal-foot" style="justify-content:center;display:none"><button type="button" class="btn secondary" id="pdfPrevPage">← Anterior</button><span id="pdfPageIndicator" class="hint">Página 1</span><button type="button" class="btn secondary" id="pdfNextPage">Próxima →</button></div><div class="pdf-modal-foot"><button type="button" id="pdfViewerDownload" class="btn">Baixar / salvar PDF</button><button type="button" id="pdfViewerShare" class="btn secondary">Compartilhar</button><button type="button" id="pdfViewerPrint" class="btn secondary">Imprimir</button><span class="hint">No iPhone, “Baixar / salvar” abre as opções de compartilhamento. Escolha “Salvar em Arquivos” ou “Imprimir”.</span></div>
  </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
@@ -63,26 +66,51 @@ function openClient(id){current=structuredClone(clients.find(c=>c.id===id));edit
 function newClient(){current=blank();editing=true;showProfile();switchTab('dados')}
 function renderPersonal(){let fields=[['nome','Nome completo','text'],['endereco','Endereço','text'],['cpf','CPF (11 números)','text'],['profissao','Profissão','text'],['nascimento','Data de nascimento','date'],['telefone','Telefone','tel'],['email','E-mail','email']];$('personal').innerHTML=fields.map(([k,l,t])=>`<div class="field ${k==='endereco'?'wide':''}"><label>${l}</label><input data-field="${k}" type="${t}" value="${esc(current[k]||'')}" ${k==='cpf'?'inputmode="numeric" maxlength="11" pattern="[0-9]{11}" placeholder="Somente 11 números"':''} ${editing?'':'disabled'}></div>`).join('');document.querySelectorAll('[data-field]').forEach(el=>{el.oninput=()=>{if(el.dataset.field==='cpf')el.value=el.value.replace(/\D/g,'').slice(0,11);current[el.dataset.field]=el.value;$('profileName').textContent=current.nome||'Novo cliente'}})}
 
-let activePdfObjectUrl=null,activePdfBlob=null,activePdfFilename='documento.pdf';
-function openStoredPdf(dataUrl,fileName='documento.pdf',label='Visualizar documento'){
+let activePdfObjectUrl=null,activePdfBlob=null,activePdfFilename='documento.pdf',activeViewerPdf=null,activeViewerPage=1,activeViewerRenderTask=null;
+async function renderViewerPdfPage(){
+ if(!activeViewerPdf)return;
+ const canvas=$('pdfViewerCanvas'),content=$('pdfViewerContent'),page=await activeViewerPdf.getPage(activeViewerPage);
+ const base=page.getViewport({scale:1}),available=Math.max(280,content.clientWidth-24),scale=Math.min(2,available/base.width);
+ const viewport=page.getViewport({scale:Math.max(.5,scale)});
+ canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+ canvas.style.width=Math.min(viewport.width,available)+'px';canvas.style.height='auto';
+ if(activeViewerRenderTask){try{activeViewerRenderTask.cancel()}catch(e){}}
+ const ctx=canvas.getContext('2d',{alpha:false});
+ activeViewerRenderTask=page.render({canvasContext:ctx,viewport,background:'#ffffff'});
+ try{await activeViewerRenderTask.promise}catch(e){if(e?.name!=='RenderingCancelledException')throw e}
+ $('pdfPageIndicator').textContent=`Página ${activeViewerPage} de ${activeViewerPdf.numPages}`;
+ $('pdfPrevPage').disabled=activeViewerPage<=1;$('pdfNextPage').disabled=activeViewerPage>=activeViewerPdf.numPages;
+}
+async function openStoredPdf(dataUrl,fileName='documento.pdf',label='Visualizar documento'){
  if(!dataUrl){alert('Arquivo PDF não encontrado.');return}
  try{
   const parts=String(dataUrl).split(',');
   if(parts.length<2)throw new Error('O arquivo salvo está em formato inválido.');
-  const raw=atob(parts.slice(1).join(','));
-  const bytes=new Uint8Array(raw.length);
+  const mime=(parts[0].match(/data:([^;]+)/)||[])[1]||'application/pdf';
+  const raw=atob(parts.slice(1).join(',')),bytes=new Uint8Array(raw.length);
   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
-  if(bytes.length<5||String.fromCharCode(...bytes.slice(0,5))!=='%PDF-')throw new Error('O arquivo salvo não parece ser um PDF válido.');
-  activePdfBlob=new Blob([bytes],{type:'application/pdf'});
+  activePdfBlob=new Blob([bytes],{type:mime});
   activePdfFilename=(fileName||'documento.pdf').replace(/[\\/:*?"<>|]+/g,'_');
   if(activePdfObjectUrl)URL.revokeObjectURL(activePdfObjectUrl);
   activePdfObjectUrl=URL.createObjectURL(activePdfBlob);
   $('pdfViewerTitle').textContent=label;
-  $('pdfViewerFrame').src=activePdfObjectUrl+'#toolbar=1&view=FitH';
-  $('pdfViewerModal').classList.add('open');
-  document.body.style.overflow='hidden';
- }catch(err){console.error('PDF viewer:',err);alert(err?.message||'Não foi possível abrir o PDF.')}
+  $('pdfViewerModal').classList.add('open');document.body.style.overflow='hidden';
+  $('pdfViewerCanvas').style.display='none';$('pdfViewerImage').style.display='none';$('pdfViewerPages').style.display='none';
+  if(mime==='application/pdf'||/\.pdf$/i.test(activePdfFilename)){
+   if(!window.pdfjsLib)throw new Error('A biblioteca de visualização não carregou. Verifique a conexão com a internet.');
+   pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+   const task=pdfjsLib.getDocument({data:new Uint8Array(bytes.slice(0))});
+   activeViewerPdf=await task.promise;activeViewerPage=1;
+   $('pdfViewerCanvas').style.display='block';$('pdfViewerPages').style.display='flex';
+   await renderViewerPdfPage();
+  }else{
+   activeViewerPdf=null;$('pdfViewerImage').src=activePdfObjectUrl;$('pdfViewerImage').style.display='block';
+  }
+ }catch(err){console.error('PDF viewer:',err);alert(err?.message||'Não foi possível abrir o documento.')}
 }
+$('pdfPrevPage').onclick=async()=>{if(activeViewerPdf&&activeViewerPage>1){activeViewerPage--;await renderViewerPdfPage()}};
+$('pdfNextPage').onclick=async()=>{if(activeViewerPdf&&activeViewerPage<activeViewerPdf.numPages){activeViewerPage++;await renderViewerPdfPage()}};
+
 function fallbackDownloadPdf(){
  if(!activePdfBlob)return;
  const url=URL.createObjectURL(activePdfBlob),a=document.createElement('a');
@@ -116,8 +144,9 @@ async function printOpenPdf(){
    await navigator.share({files:[file],title:activePdfFilename});
    return;
   }
-  const frame=$('pdfViewerFrame');
-  frame.contentWindow.focus();frame.contentWindow.print();
+  const win=window.open(activePdfObjectUrl,'_blank');
+  if(win){win.onload=()=>{try{win.focus();win.print()}catch(e){}}}
+  else alert('Use Compartilhar e selecione Imprimir para enviar o PDF à impressora.');
  }catch(err){
   if(err?.name==='AbortError')return;
   console.warn('Impressão direta indisponível:',err);
@@ -127,11 +156,12 @@ async function printOpenPdf(){
 }
 function closePdfViewer(){
  $('pdfViewerModal').classList.remove('open');
- $('pdfViewerFrame').src='about:blank';
+ $('pdfViewerImage').removeAttribute('src');$('pdfViewerCanvas').style.display='none';$('pdfViewerImage').style.display='none';$('pdfViewerPages').style.display='none';activeViewerPdf=null;activeViewerPage=1;
  document.body.style.overflow='';
  if(activePdfObjectUrl){URL.revokeObjectURL(activePdfObjectUrl);activePdfObjectUrl=null}
  activePdfBlob=null;activePdfFilename='documento.pdf';
 }
+window.addEventListener('resize',()=>{if(activeViewerPdf&&$('pdfViewerModal').classList.contains('open'))renderViewerPdfPage().catch(console.error)});
 $('pdfViewerDownload').onclick=shareOrSavePdf;
 $('pdfViewerShare').onclick=shareOrSavePdf;
 $('pdfViewerPrint').onclick=printOpenPdf;
@@ -166,19 +196,7 @@ $('myDocsBtn').onclick=()=>{$('clinicDocsModal').classList.remove('hidden');load
 $('closeMyDocs').onclick=()=>{$('clinicDocsModal').classList.add('hidden')};
 function openMyStoredDoc(doc){
  if(!doc?.data){alert('Arquivo não encontrado.');return}
- const mime=(String(doc.data).match(/^data:([^;,]+)/)||[])[1]||'application/octet-stream';
- if(mime==='application/pdf'){openStoredPdf(doc.data,doc.fileName||'documento.pdf',doc.title||'Documento da clínica');return}
- try{
-  const parts=String(doc.data).split(','),raw=atob(parts.slice(1).join(',')),bytes=new Uint8Array(raw.length);
-  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
-  activePdfBlob=new Blob([bytes],{type:mime});
-  activePdfFilename=(doc.fileName||'documento').replace(/[\\/:*?"<>|]+/g,'_');
-  if(activePdfObjectUrl)URL.revokeObjectURL(activePdfObjectUrl);
-  activePdfObjectUrl=URL.createObjectURL(activePdfBlob);
-  $('pdfViewerTitle').textContent=doc.title||'Documento da clínica';
-  $('pdfViewerFrame').src=activePdfObjectUrl;
-  $('pdfViewerModal').classList.add('open');document.body.style.overflow='hidden';
- }catch(err){console.error(err);alert('Não foi possível abrir este arquivo.')}
+ openStoredPdf(doc.data,doc.fileName||'documento',doc.title||'Documento da clínica');
 }
 function renderMyDocs(){
  $('myDocsList').innerHTML=clinicDocs.length?clinicDocs.map((d,i)=>`<article class="item"><h4>${esc(d.title)}</h4><small>${fmt(d.date)}</small><div class="toolbar"><button type="button" class="btn secondary" data-myview="${i}">Abrir / visualizar</button><button class="btn secondary" data-myedit="${i}">Renomear</button><button class="btn danger" data-mydel="${i}">Excluir</button></div></article>`).join(''):'<div class="empty">Nenhum documento da clínica cadastrado.</div>';
