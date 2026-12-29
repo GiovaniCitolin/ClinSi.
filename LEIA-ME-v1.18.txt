@@ -1,0 +1,8 @@
+ClinSi v1.18 — correções de fotos e formulário de novo paciente
+
+1) O campo de fotos agora permite selecionar vários arquivos de imagem de uma vez (atributo multiple).
+2) Cada foto selecionada é adicionada ao paciente com a etapa e a data escolhidas.
+3) Ao tocar em “Novo cliente”, os campos temporários de fotos, documentos, assinatura, evolução, produtos, medicações e materiais são limpos.
+4) Os pacientes já cadastrados e seus registros salvos NÃO são apagados.
+
+Atualização: substitua o index.html atual pelo index.html deste pacote na raiz do repositório. Mantenha os arquivos de ícone e manifesto que já estão publicados.
